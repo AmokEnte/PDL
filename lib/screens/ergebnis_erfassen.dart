@@ -89,7 +89,7 @@ class _ErgebnisErfassenScreenState extends State<ErgebnisErfassenScreen> {
   final _bemerkung = TextEditingController();
   final Set<int> _manuell = {}; // Einzel mit Einwechslung
 
-  static const _statFelder = [('avg', 'Avg'), ('s180', '180'), ('s171', '171'), ('s140', '140+'), ('hf', 'High Finishes'), ('sl', 'Short')];
+  static const _statFelder = [('s180', '180'), ('s171', '171'), ('s140', '140+'), ('hf', 'High Finishes'), ('sl', 'Short')];
 
   @override
   void initState() {
@@ -144,7 +144,6 @@ class _ErgebnisErfassenScreenState extends State<ErgebnisErfassenScreen> {
         for (final feld in _statFelder) {
           final wert = s[feld.$1];
           var text = wert == null || wert == 0 || wert == '' ? '' : wert.toString();
-          if (feld.$1 == 'avg' && wert != null) text = zahl(wert);
           _ctl(int.parse(pid), feld.$1).text = text;
         }
       });
@@ -605,7 +604,7 @@ class _ErgebnisErfassenScreenState extends State<ErgebnisErfassenScreen> {
       ContentWidth(
         max: 860,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Text('Average des Abends, Anzahl 180er/171er/140+, High Finishes (101–170, mehrere mit Komma) und kürzestes Leg in Darts. Leere Felder werden ignoriert.',
+          const Text('Anzahl 180er/171er/140+, High Finishes (101–170, mehrere mit Komma) und kürzestes Leg in Darts. Leere Felder werden ignoriert.',
               style: TextStyle(color: Pdl.muted)),
           const SizedBox(height: 12),
           if (spieler.isEmpty) const EmptyView('Bitte zuerst die Aufstellung erfassen.'),
@@ -621,8 +620,8 @@ class _ErgebnisErfassenScreenState extends State<ErgebnisErfassenScreen> {
                       child: TextField(
                         controller: _ctl(s.$3, feld.$1),
                         enabled: _darf,
-                        keyboardType: feld.$1 == 'hf' || feld.$1 == 'avg' ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.number,
-                        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(feld.$1 == 'hf' ? r'[0-9, ]' : (feld.$1 == 'avg' ? r'[0-9,.]' : r'[0-9]')))],
+                        keyboardType: feld.$1 == 'hf' ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.number,
+                        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(feld.$1 == 'hf' ? r'[0-9, ]' : r'[0-9]'))],
                         decoration: deko(feld.$2).copyWith(contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10)),
                       ),
                     ),
