@@ -84,6 +84,19 @@ for p in ('android/app/build.gradle.kts', 'android/app/build.gradle'):
     open(p, 'w', encoding='utf-8').write(s)
 PY
 
+# Lint-Prüfung der Plugins beim Release-Build abschalten (Lint-Absturz in image_picker)
+python3 - <<'PY'
+import os
+for p, block in (('android/build.gradle.kts',
+                  '\n// PDL: Lint-Prüfung der Plugins im Release-Build überspringen\nsubprojects {\n    tasks.matching { it.name.startsWith("lintVital") }.configureEach { enabled = false }\n}\n'),
+                 ('android/build.gradle',
+                  '\n// PDL: Lint-Prüfung der Plugins im Release-Build überspringen\nsubprojects {\n    tasks.matching { it.name.startsWith("lintVital") }.configureEach { enabled = false }\n}\n')):
+    if os.path.exists(p):
+        s = open(p, encoding='utf-8').read()
+        if 'PDL: Lint' not in s:
+            open(p, 'a', encoding='utf-8').write(block)
+PY
+
 flutter pub get
 dart run flutter_launcher_icons
 echo "Fertig: android/ ist vorbereitet. APK bauen mit:  flutter build apk --release"
