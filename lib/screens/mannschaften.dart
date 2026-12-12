@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../api.dart';
 import '../push.dart';
@@ -25,7 +26,7 @@ class _MannschaftenScreenState extends State<MannschaftenScreen> {
         load: () async => obj(await Api.i.get('mannschaften')),
         builder: (context, d, reload) {
           final gruppen = objs(d['gruppen']);
-          bool passt(Json t) => _suche.isEmpty || '${t['name']} ${t['verein']} ${t['spielstaette']} ${t['ort']}'.toLowerCase().contains(_suche.toLowerCase());
+          bool passt(Json t) => _suche.isEmpty || '${t['name']} ${t['spielstaette']} ${t['ort']}'.toLowerCase().contains(_suche.toLowerCase());
           return PageList(children: [
             TextField(decoration: deko('Mannschaft, Verein oder Ort suchen', suffix: const Icon(Icons.search, color: Pdl.muted)), onChanged: (v) => setState(() => _suche = v)),
             if (gruppen.isEmpty) ...[const SizedBox(height: 16), const EmptyView('Für diese Saison sind noch keine Mannschaften gemeldet.')],
@@ -43,7 +44,6 @@ class _MannschaftenScreenState extends State<MannschaftenScreen> {
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Text(str(t['name']), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                            Text(str(t['verein'], 'ohne Vereinszuordnung'), style: const TextStyle(color: Pdl.muted, fontSize: 13)),
                             const SizedBox(height: 4),
                             Text('${str(t['spielstaette'], '–')}${str(t['ort']).isNotEmpty ? ', ${t['ort']}' : ''} · ${t['spieler']} Spieler',
                                 style: const TextStyle(color: Pdl.text2, fontSize: 12.5)),
@@ -85,7 +85,7 @@ class MannschaftScreen extends StatelessWidget {
                   if (liga != null) Eyebrow('${liga['name']} · Saison ${liga['saison']}'),
                   const SizedBox(height: 4),
                   GoldTitle(str(m['name']), size: 28),
-                  if (str(m['verein']).isNotEmpty) Text(str(m['verein']), style: const TextStyle(color: Pdl.text2)),
+                  if (str(obj(m['spielstaette'])['name']).isNotEmpty) Text(str(obj(m['spielstaette'])['name']), style: const TextStyle(color: Pdl.text2)),
                 ]),
               ),
             ]),
@@ -94,9 +94,8 @@ class MannschaftScreen extends StatelessWidget {
               animation: session,
               builder: (context, _) {
                 final mein = session.meinTeamId == id;
-                return Align(
-                  alignment: Alignment.centerLeft,
-                  child: GoldButton(
+                return Wrap(spacing: 8, runSpacing: 8, children: [
+                  GoldButton(
                     label: mein ? 'Mein Team ✓' : 'Als mein Team festlegen',
                     icon: mein ? Icons.star_rounded : Icons.star_outline_rounded,
                     ghost: mein,
@@ -113,7 +112,24 @@ class MannschaftScreen extends StatelessWidget {
                       if (context.mounted) meldung(context, mein ? 'Mein Team entfernt.' : '${m['name']} ist jetzt dein Team – du wirst über Ergebnisse informiert.');
                     },
                   ),
-                );
+                  if (m['kalender'] != null)
+                    GoldButton(
+                      label: 'Spiele in den Kalender',
+                      icon: Icons.event_available,
+                      ghost: true,
+                      // Abo-Link: die Kalender-App übernimmt Verlegungen automatisch; sonst Datei-Download
+                      onPressed: () async {
+                        final abo = str(m['kalender_abo']);
+                        var ok = false;
+                        if (abo.isNotEmpty) {
+                          try {
+                            ok = await launchUrl(Uri.parse(abo), mode: LaunchMode.externalApplication);
+                          } catch (_) {}
+                        }
+                        if (!ok && context.mounted) await oeffnen(context, str(m['kalender']));
+                      },
+                    ),
+                ]);
               },
             ),
             if (platz != null) ...[
@@ -151,7 +167,6 @@ class MannschaftScreen extends StatelessWidget {
                     contentPadding: EdgeInsets.zero,
                     leading: CircleAvatar(backgroundColor: Pdl.panel3, child: Text(initialen(str(s['name'])), style: const TextStyle(color: Pdl.text2, fontSize: 13))),
                     title: Text(str(s['name'])),
-                    subtitle: s['avg'] != null ? Text('Ø ${zahl(s['avg'])}', style: const TextStyle(color: Pdl.muted)) : null,
                     trailing: str(s['funktion']) == 'Spieler' ? null : StatusBadge(str(s['funktion']), color: str(s['funktion']) == 'Kapitän' ? Pdl.gold : Pdl.red),
                     onTap: s['oeffentlich'] == true ? () => Navigator.push(context, MaterialPageRoute(builder: (_) => SpielerScreen(id: toInt(s['id'])))) : null,
                   ),
