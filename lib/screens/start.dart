@@ -66,10 +66,10 @@ class StartScreen extends StatelessWidget {
                   onAction: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NewsListScreen()))),
               if (news.isEmpty) const EmptyView('Noch keine Neuigkeiten.'),
               ResponsiveGrid(minBreite: 330, children: [for (final n in news) NewsCard(n: n)]),
-              if (objs(top['avg']).isNotEmpty) ...[
+              if (objs(top['s180']).isNotEmpty || objs(top['siege']).isNotEmpty) ...[
                 SectionHeader(title: 'Top-Spieler', eyebrow: 'Statistiken', action: 'Alle', onAction: () => onTab(3)),
                 ResponsiveGrid(minBreite: 260, children: [
-                  LeaderCard(titel: 'Bester Average', liste: objs(top['avg']), feld: 'avg', format: (v) => zahl(v)),
+                  LeaderCard(titel: 'Meiste Einzelsiege', liste: objs(top['siege']), feld: 'einzel_s', format: (v) => '$v'),
                   LeaderCard(titel: 'Meiste 180er', liste: objs(top['s180']), feld: 's180', format: (v) => '$v'),
                   LeaderCard(titel: 'Höchstes Finish', liste: objs(top['hf']), feld: 'hf', format: (v) => '$v'),
                 ]),
