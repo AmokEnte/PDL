@@ -125,7 +125,6 @@ class BegegnungScreen extends StatelessWidget {
                     columnSpacing: 18,
                     columns: const [
                       DataColumn(label: Text('SPIELER')),
-                      DataColumn(label: Text('AVG'), numeric: true),
                       DataColumn(label: Text('180'), numeric: true),
                       DataColumn(label: Text('171'), numeric: true),
                       DataColumn(label: Text('140+'), numeric: true),
@@ -136,7 +135,6 @@ class BegegnungScreen extends StatelessWidget {
                       for (final s in stats)
                         DataRow(cells: [
                           DataCell(Text(str(s['name']), style: const TextStyle(fontWeight: FontWeight.w700))),
-                          DataCell(Text(zahl(s['avg']))),
                           DataCell(Text(toInt(s['s180']) > 0 ? '${s['s180']}' : '–')),
                           DataCell(Text(toInt(s['s171']) > 0 ? '${s['s171']}' : '–')),
                           DataCell(Text(toInt(s['s140']) > 0 ? '${s['s140']}' : '–')),
