@@ -14,13 +14,12 @@ class StatistikScreen extends StatefulWidget {
 
 class _StatistikScreenState extends State<StatistikScreen> {
   int _liga = 0; // 0 = alle Ligen
-  String _sort = 'avg';
+  String _sort = 'einzel_s';
   bool _absteigend = true;
   String _suche = '';
   final _key = GlobalKey<DataViewState<Json>>();
 
   static const _spalten = [
-    ('avg', 'Avg'),
     ('s180', '180'),
     ('s171', '171'),
     ('s140', '140+'),
@@ -82,7 +81,7 @@ class _StatistikScreenState extends State<StatistikScreen> {
             if (alle.isEmpty) ...[const SizedBox(height: 16), const EmptyView('Sobald Ergebnisse mit Statistik vorliegen, erscheinen sie hier.')] else ...[
               const SizedBox(height: 14),
               ResponsiveGrid(minBreite: 260, children: [
-                LeaderCard(titel: 'Bester Average', liste: _top(alle, 'avg', minBeg: minBeg), feld: 'avg', format: (v) => zahl(v)),
+                LeaderCard(titel: 'Beste Siegquote (Einzel)', liste: _top(alle, 'quote', minBeg: minBeg), feld: 'quote', format: (v) => '$v %'),
                 LeaderCard(titel: 'Meiste 180er', liste: _top(alle, 's180'), feld: 's180', format: (v) => '$v'),
                 LeaderCard(titel: 'Höchstes Finish', liste: _top(alle, 'hf'), feld: 'hf', format: (v) => '$v'),
                 LeaderCard(titel: 'Meiste 171er', liste: _top(alle, 's171'), feld: 's171', format: (v) => '$v'),
@@ -159,7 +158,6 @@ class _SpielerZeile extends StatelessWidget {
             Text(str(s['name']), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
             Text(str(s['team']), style: const TextStyle(color: Pdl.muted, fontSize: 12.5)),
             Wrap(children: [
-              wert('Avg', 'avg', zahl(s['avg'])),
               wert('180', 's180', '${s['s180']}'),
               wert('171', 's171', '${s['s171']}'),
               wert('140+', 's140', '${s['s140']}'),
@@ -237,7 +235,7 @@ class SpielerScreen extends StatelessWidget {
               const EmptyView('Für diesen Spieler liegen noch keine Statistiken vor.')
             else
               ResponsiveGrid(minBreite: 150, abstand: 10, children: [
-                KpiTile(label: 'Average', value: zahl(g['avg'])),
+                KpiTile(label: 'Begegnungen', value: '${g['begegnungen']}'),
                 KpiTile(label: '180er', value: '${g['s180']}'),
                 KpiTile(label: 'High Finish', value: toInt(g['hf']) > 0 ? '${g['hf']}' : '–'),
                 KpiTile(label: 'Einzel', value: '${g['einzel_s']}:${g['einzel_n']}', sub: g['quote'] != null ? '${g['quote']} % Siegquote' : null),
@@ -256,7 +254,7 @@ class SpielerScreen extends StatelessWidget {
                   Text(str(v['begegnung']), style: const TextStyle(fontWeight: FontWeight.w700)),
                   const SizedBox(height: 4),
                   Text(
-                    'Avg ${zahl(v['avg'])} · 180: ${v['s180']} · 171: ${v['s171']} · 140+: ${v['s140']}'
+                    '180: ${v['s180']} · 171: ${v['s171']} · 140+: ${v['s140']}'
                     '${v['hf'] != null ? ' · HF ${v['hf']}' : ''}${v['short'] != null ? ' · Short ${v['short']}' : ''}',
                     style: const TextStyle(color: Pdl.text2, fontSize: 13),
                   ),
