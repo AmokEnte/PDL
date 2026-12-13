@@ -10,6 +10,7 @@ import 'locations.dart';
 import 'login.dart';
 import 'mannschaften.dart';
 import 'mein_bereich.dart';
+import 'nachrichten.dart';
 import 'news.dart';
 import 'turniere.dart';
 import 'verein.dart';
@@ -48,7 +49,9 @@ class MehrScreen extends StatelessWidget {
         animation: session,
         builder: (context, _) => PageList(children: [
           if (session.angemeldet)
-            eintrag(Icons.shield_outlined, 'Mein Bereich', '${session.name} · ${str(session.benutzer?['rolle'])}', () => oeffne(const MeinBereichScreen()), hervor: true)
+            eintrag(Icons.shield_outlined, 'Mein Bereich', '${session.name} · ${str(session.benutzer?['rolle'])}', () => oeffne(const MeinBereichScreen()), hervor: true),
+          if (session.angemeldet)
+            eintrag(Icons.mail_outline, 'Nachrichten', 'Postfach, Chat mit Ligaleitung & Kapitänen', () => oeffne(const NachrichtenScreen()))
           else
             eintrag(Icons.login, 'Login für Kapitäne & Ligaleitung', 'Ergebnisse, Spieler, Verlegungen, Freigaben', () => oeffne(const LoginScreen()), hervor: true),
           const SizedBox(height: 8),
