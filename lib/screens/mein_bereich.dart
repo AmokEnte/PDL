@@ -9,7 +9,9 @@ import 'begegnung.dart';
 import 'ergebnis_erfassen.dart';
 import 'freigaben.dart';
 import 'kader.dart';
+import 'nachrichten.dart';
 import 'news_admin.dart';
+import 'verwaltung.dart';
 import 'verlegungen.dart';
 
 class MeinBereichScreen extends StatefulWidget {
@@ -64,7 +66,27 @@ class _MeinBereichScreenState extends State<MeinBereichScreen> {
           final z = obj(d['zahlen']);
           final team = u['team'] == null ? null : obj(u['team']);
           final spiele = objs(d['team_spiele']);
+          final verwaltung = session.admin ||
+              session.canAny(const ['ligen.verwalten', 'liga.termine', 'spielplan.verwalten', 'turniere.verwalten', 'mannschaften.verwalten', 'spieler.verwalten',
+                  'locations.verwalten', 'downloads.verwalten', 'sponsoren.verwalten', 'vorstand.verwalten', 'benutzer.verwalten', 'rollen.verwalten',
+                  'einstellungen.verwalten', 'protokoll.ansehen']);
           final kacheln = <Widget>[
+            KpiTile(
+              label: 'Nachrichten',
+              value: toInt(z['nachrichten']) > 0 ? '${z['nachrichten']}' : '✉',
+              warn: toInt(z['nachrichten']) > 0,
+              sub: toInt(z['nachrichten']) > 0 ? 'ungelesen' : 'Postfach & Chat',
+              onTap: () => _oeffne(const NachrichtenScreen()),
+            ),
+            if (session.can('kontakt.ansehen'))
+              KpiTile(
+                label: 'Kontaktanfragen',
+                value: '${z['kontakt'] ?? 0}',
+                warn: toInt(z['kontakt']) > 0,
+                sub: 'vom Kontaktformular',
+                onTap: () => _oeffne(Scaffold(appBar: AppBar(title: const Text('KONTAKTANFRAGEN')), body: const KontaktanfragenView())),
+              ),
+            if (verwaltung) KpiTile(label: 'Verwaltung', value: '⚙', sub: 'Spielbetrieb, Stammdaten, Inhalte, System', onTap: () => _oeffne(const VerwaltungScreen())),
             if (session.can('benutzer.verwalten'))
               KpiTile(label: 'Zugangsanfragen', value: '${z['freigaben'] ?? 0}', warn: toInt(z['freigaben']) > 0, sub: 'prüfen & freigeben', onTap: () => _oeffne(const FreigabenScreen())),
             if (session.canAny(['verlegungen.entscheiden', 'team.verlegung']))
@@ -124,7 +146,7 @@ class _MeinBereichScreenState extends State<MeinBereichScreen> {
               child: TextButton.icon(
                 onPressed: () => oeffnen(context, '$apiBase/admin/index.php'),
                 icon: const Icon(Icons.open_in_new, size: 18),
-                label: const Text('Weitere Verwaltung auf der Website'),
+                label: const Text('Backend auf der Website öffnen'),
               ),
             ),
           ]);
