@@ -32,10 +32,12 @@ if 'default_notification_icon' not in s:
 # Links (https, Mail, Telefon, Karten) öffnen dürfen – nötig ab Android 11
 if '<queries>' in s and 'android.intent.action.VIEW' not in s.split('<queries>')[1]:
     s = s.replace('<queries>', '<queries>\n        <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent>'
+                  '\n        <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="webcal"/></intent>'
                   '\n        <intent><action android:name="android.intent.action.SENDTO"/><data android:scheme="mailto"/></intent>'
                   '\n        <intent><action android:name="android.intent.action.DIAL"/><data android:scheme="tel"/></intent>', 1)
 elif '<queries>' not in s:
     s = s.replace('</manifest>', '    <queries>\n        <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent>'
+                  '\n        <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="webcal"/></intent>'
                   '\n        <intent><action android:name="android.intent.action.SENDTO"/><data android:scheme="mailto"/></intent>'
                   '\n        <intent><action android:name="android.intent.action.DIAL"/><data android:scheme="tel"/></intent>\n    </queries>\n</manifest>')
 open(p, 'w', encoding='utf-8').write(s)
@@ -95,6 +97,44 @@ for p, block in (('android/build.gradle.kts',
         s = open(p, encoding='utf-8').read()
         if 'PDL: Lint' not in s:
             open(p, 'a', encoding='utf-8').write(block)
+PY
+
+# Plugins mit veraltetem compileSdk (z. B. file_picker: android-34) auf mind. 36 anheben.
+# Der Block muss VOR "evaluationDependsOn" stehen, sonst darf Gradle afterEvaluate nicht mehr setzen.
+python3 - <<'PY'
+import os
+kts = ('\n// PDL: compileSdk der Plugins auf mindestens 36 anheben\n'
+       'subprojects {\n'
+       '    val pdlSdk: Project.() -> Unit = {\n'
+       '        val ext = extensions.findByName("android")\n'
+       '        if (name != "app" && ext != null) {\n'
+       '            val lesen = ext.javaClass.methods.firstOrNull { it.name == "getCompileSdk" && it.parameterCount == 0 }\n'
+       '            val setzen = ext.javaClass.methods.firstOrNull { it.name == "setCompileSdk" && it.parameterCount == 1 }\n'
+       '            val aktuell = (lesen?.invoke(ext) as? Int) ?: 0\n'
+       '            if (aktuell < 36) setzen?.invoke(ext, 36)\n'
+       '        }\n'
+       '    }\n'
+       '    if (state.executed) pdlSdk() else afterEvaluate { pdlSdk() }\n'
+       '}\n\n')
+groovy = ('\n// PDL: compileSdk der Plugins auf mindestens 36 anheben\n'
+          'subprojects { sp ->\n'
+          '    def pdlSdk = {\n'
+          '        if (sp.name != "app" && sp.extensions.findByName("android") != null) {\n'
+          '            def v = (sp.android.compileSdkVersion ?: "android-0").replace("android-", "").tokenize(".")[0]\n'
+          '            if ((v.isInteger() ? v.toInteger() : 0) < 36) sp.android.compileSdkVersion 36\n'
+          '        }\n'
+          '    }\n'
+          '    if (sp.state.executed) pdlSdk() else sp.afterEvaluate { pdlSdk() }\n'
+          '}\n\n')
+for p, block in (('android/build.gradle.kts', kts), ('android/build.gradle', groovy)):
+    if not os.path.exists(p):
+        continue
+    s = open(p, encoding='utf-8').read()
+    if 'PDL: compileSdk' in s:
+        continue
+    i = s.find('subprojects')
+    s = s[:i] + block.lstrip('\n') + s[i:] if i >= 0 else s + block
+    open(p, 'w', encoding='utf-8').write(s)
 PY
 
 flutter pub get
