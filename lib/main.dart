@@ -9,6 +9,7 @@ import 'push.dart';
 import 'screens/begegnung.dart';
 import 'screens/ergebnis_erfassen.dart';
 import 'screens/mehr.dart';
+import 'screens/nachrichten.dart';
 import 'screens/news.dart';
 import 'screens/spielplan.dart';
 import 'screens/start.dart';
@@ -73,6 +74,17 @@ void pushZielOeffnen(Map<String, dynamic> data) {
       break;
     case 'verlegungen':
       nav.push(MaterialPageRoute(builder: (_) => const VerlegungenScreen()));
+      break;
+    case 'nachricht':
+      if (!session.angemeldet) break;
+      final partner = toInt(data['partner']);
+      if (str(data['art']) == 'direkt' && partner > 0) {
+        nav.push(MaterialPageRoute(builder: (_) => GespraechScreen(partnerId: partner)));
+      } else if (id > 0) {
+        nav.push(MaterialPageRoute(builder: (_) => RundnachrichtScreen(id: id)));
+      } else {
+        nav.push(MaterialPageRoute(builder: (_) => const NachrichtenScreen()));
+      }
       break;
   }
 }
