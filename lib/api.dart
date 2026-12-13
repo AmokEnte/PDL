@@ -64,6 +64,18 @@ class Api {
     return _parse(await http.Response.fromStream(streamed));
   }
 
+  /// Formular mit mehreren Dateien (Verwaltung): files = Feldname → Pfad auf dem Gerät.
+  Future<dynamic> postFormular(String route, Map<String, String> fields, Map<String, String> files) async {
+    final req = http.MultipartRequest('POST', _uri(route))
+      ..headers.addAll(_headers)
+      ..fields.addAll(fields);
+    for (final e in files.entries) {
+      req.files.add(await http.MultipartFile.fromPath(e.key, e.value));
+    }
+    final streamed = await _send(() => req.send());
+    return _parse(await http.Response.fromStream(streamed));
+  }
+
   Future<T> _send<T>(Future<T> Function() f) async {
     try {
       return await f().timeout(const Duration(seconds: 25));
