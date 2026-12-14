@@ -8,6 +8,7 @@ import 'api.dart';
 import 'push.dart';
 import 'screens/begegnung.dart';
 import 'screens/ergebnis_erfassen.dart';
+import 'screens/gruppen.dart';
 import 'screens/mehr.dart';
 import 'screens/nachrichten.dart';
 import 'screens/news.dart';
@@ -78,7 +79,10 @@ void pushZielOeffnen(Map<String, dynamic> data) {
     case 'nachricht':
       if (!session.angemeldet) break;
       final partner = toInt(data['partner']);
-      if (str(data['art']) == 'direkt' && partner > 0) {
+      final gruppe = toInt(data['gruppe']);
+      if (str(data['art']) == 'gruppe' && gruppe > 0) {
+        nav.push(MaterialPageRoute(builder: (_) => GruppeScreen(gruppeId: gruppe)));
+      } else if (str(data['art']) == 'direkt' && partner > 0) {
         nav.push(MaterialPageRoute(builder: (_) => GespraechScreen(partnerId: partner)));
       } else if (id > 0) {
         nav.push(MaterialPageRoute(builder: (_) => RundnachrichtScreen(id: id)));
