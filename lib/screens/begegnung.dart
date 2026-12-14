@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../api.dart';
@@ -8,16 +10,49 @@ import 'ergebnis_erfassen.dart';
 import 'mannschaften.dart';
 import 'verlegungen.dart';
 
-class BegegnungScreen extends StatelessWidget {
+class BegegnungScreen extends StatefulWidget {
   const BegegnungScreen({super.key, required this.id});
   final int id;
+  @override
+  State<BegegnungScreen> createState() => _BegegnungScreenState();
+}
+
+class _BegegnungScreenState extends State<BegegnungScreen> {
+  final _key = GlobalKey<DataViewState<Json>>();
+  bool _live = false;
+  Timer? _timer;
+
+  int get id => widget.id;
+
+  @override
+  void initState() {
+    super.initState();
+    // Live-Spiele alle 20 Sekunden still aktualisieren
+    _timer = Timer.periodic(const Duration(seconds: 20), (_) {
+      if (_live && mounted) _key.currentState?.reload();
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<Json> _load() async {
+    final b = obj(await Api.i.get('begegnung/$id'));
+    final live = b['live'] == true;
+    if (live != _live && mounted) setState(() => _live = live);
+    return b;
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('BEGEGNUNG')),
+      appBar: AppBar(title: Text(_live ? 'LIVE' : 'BEGEGNUNG'), actions: [if (_live) const Padding(padding: EdgeInsets.only(right: 14), child: Center(child: LiveBadge()))]),
       body: DataView<Json>(
-        load: () async => obj(await Api.i.get('begegnung/$id')),
+        key: _key,
+        load: _load,
         builder: (context, b, reload) {
           final heim = obj(b['heim']);
           final gast = obj(b['gast']);
@@ -54,7 +89,7 @@ class BegegnungScreen extends StatelessWidget {
                 const SizedBox(height: 14),
                 Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
                   team(heim, 'Heim'),
-                  ScoreChip(heim: intOrNull(b['spiele_heim']), gast: intOrNull(b['spiele_gast']), big: true),
+                  ScoreChip(heim: intOrNull(b['spiele_heim']), gast: intOrNull(b['spiele_gast']), big: true, live: b['live'] == true),
                   team(gast, 'Gast'),
                 ]),
                 const SizedBox(height: 14),
@@ -66,6 +101,20 @@ class BegegnungScreen extends StatelessWidget {
                   if (b['termin_original'] != null && b['status'] == 'verlegt') _Info(Icons.update, 'verlegt vom ${datum(b['termin_original'])}'),
                 ]),
                 if (status != null) Padding(padding: const EdgeInsets.only(top: 10), child: status),
+                if (b['live'] == true)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      'Stand ${uhrzeit(b['live_aktualisiert'])} Uhr · ${partien.where((p) => p['laeuft'] != true).length}/20 Spiele beendet · aktualisiert sich automatisch',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Pdl.muted, fontSize: 12.5),
+                    ),
+                  ),
+                if (b['bestaetigung_offen'] == true && b['spiele_heim'] != null)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 8),
+                    child: Text('Endstand – die Bestätigung durch die Ligaleitung steht noch aus.', textAlign: TextAlign.center, style: TextStyle(color: Pdl.muted, fontSize: 12.5)),
+                  ),
               ]),
             ),
             const SizedBox(height: 14),
@@ -99,7 +148,9 @@ class BegegnungScreen extends StatelessWidget {
             ],
             if (partien.isEmpty) ...[
               const SizedBox(height: 16),
-              EmptyView(b['spiele_heim'] != null ? 'Für diese Begegnung wurde nur das Endergebnis erfasst.' : 'Das Ergebnis dieser Begegnung steht noch aus.'),
+              EmptyView(b['live'] == true
+                  ? 'Das Spiel läuft – die ersten Ergebnisse erscheinen hier, sobald sie eingetragen sind.'
+                  : (b['spiele_heim'] != null ? 'Für diese Begegnung wurde nur das Endergebnis erfasst.' : 'Das Ergebnis dieser Begegnung steht noch aus.')),
             ] else ...[
               if (objs(auf['H']).isNotEmpty || objs(auf['G']).isNotEmpty) ...[
                 const BlockTitle('Aufstellung'),
@@ -113,7 +164,7 @@ class BegegnungScreen extends StatelessWidget {
                 Container(
                   decoration: BoxDecoration(color: Pdl.panel, borderRadius: BorderRadius.circular(14), border: Border.all(color: Pdl.line)),
                   clipBehavior: Clip.antiAlias,
-                  child: Column(children: [for (final p in e.value) _PartieZeile(p: p)]),
+                  child: Column(children: [for (final p in e.value) _PartieZeile(p: p, need: str(b['modus']) == 'Best of 5' ? 3 : 2)]),
                 ),
               ],
               if (stats.isNotEmpty) ...[
@@ -198,12 +249,17 @@ class _Aufstellung extends StatelessWidget {
 }
 
 class _PartieZeile extends StatelessWidget {
-  const _PartieZeile({required this.p});
+  const _PartieZeile({required this.p, this.need = 2});
   final Json p;
+  final int need;
   @override
   Widget build(BuildContext context) {
-    final lh = toInt(p['legs_heim']);
-    final lg = toInt(p['legs_gast']);
+    final laeuft = p['laeuft'] == true;
+    final lhRoh = toInt(p['legs_heim']);
+    final lgRoh = toInt(p['legs_gast']);
+    // Sieger erst hervorheben, wenn die Partie beendet ist
+    final lh = laeuft ? 0 : lhRoh;
+    final lg = laeuft ? 0 : lgRoh;
     final heim = (p['heim'] as List? ?? const []).join(' / ');
     final gast = (p['gast'] as List? ?? const []).join(' / ');
     return Container(
@@ -218,7 +274,10 @@ class _PartieZeile extends StatelessWidget {
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 10),
-          child: Text('$lh : $lg', style: const TextStyle(fontFamily: 'Anton', fontSize: 16)),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text('$lhRoh : $lgRoh', style: TextStyle(fontFamily: 'Anton', fontSize: 16, color: laeuft ? Colors.white : null)),
+            if (laeuft) const Padding(padding: EdgeInsets.only(top: 2), child: LiveBadge(text: 'läuft')),
+          ]),
         ),
         Expanded(
           child: Text(gast, style: TextStyle(fontWeight: lg > lh ? FontWeight.w800 : FontWeight.w400, color: lg > lh ? Pdl.goldHi : Pdl.text)),

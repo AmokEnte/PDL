@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -16,7 +19,7 @@ class ErgebnisseListeScreen extends StatefulWidget {
 class _ErgebnisseListeScreenState extends State<ErgebnisseListeScreen> {
   String _filter = 'faellig';
   final _key = GlobalKey<DataViewState<List<Json>>>();
-  static const _filterNamen = {'faellig': 'Fällig', 'gemeldet': 'Zur Freigabe', 'offen': 'Ohne Ergebnis', 'freigegeben': 'Freigegeben', 'alle': 'Alle'};
+  static const _filterNamen = {'faellig': 'Fällig', 'live': 'Live', 'gemeldet': 'Zur Freigabe', 'offen': 'Ohne Ergebnis', 'freigegeben': 'Freigegeben', 'alle': 'Alle'};
 
   @override
   Widget build(BuildContext context) {
@@ -89,16 +92,28 @@ class _ErgebnisErfassenScreenState extends State<ErgebnisErfassenScreen> {
   final _bemerkung = TextEditingController();
   final Set<int> _manuell = {}; // Einzel mit Einwechslung
 
+  // Live-Erfassung
+  Timer? _liveTimer;
+  String? _liveGesendet; // zuletzt gesendeter Stand (JSON)
+  bool _liveSpeichert = false;
+  String _liveInfo = '';
+
   static const _statFelder = [('s180', '180'), ('s171', '171'), ('s140', '140+'), ('hf', 'High Finishes'), ('sl', 'Short')];
 
   @override
   void initState() {
     super.initState();
     _laden();
+    // Während eines Live-Spiels jede Änderung nach wenigen Sekunden automatisch senden
+    _liveTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (!mounted || _f == null || !_istLive || !_darf || _liveSpeichert || _speichert) return;
+      if (jsonEncode(_livePayload()) != _liveGesendet) _liveSenden(still: true);
+    });
   }
 
   @override
   void dispose() {
+    _liveTimer?.cancel();
     for (final c in _st.values) {
       c.dispose();
     }
@@ -149,6 +164,7 @@ class _ErgebnisErfassenScreenState extends State<ErgebnisErfassenScreen> {
       });
       _bemerkung.text = str(obj(f['begegnung'])['bemerkung']);
       setState(() => _f = f);
+      _liveGesendet = jsonEncode(_livePayload());
     } catch (e) {
       setState(() => _ladefehler = e.toString());
     }
@@ -158,6 +174,8 @@ class _ErgebnisErfassenScreenState extends State<ErgebnisErfassenScreen> {
 
   int get _need => toInt(_f?['need'], 2);
   bool get _darf => _f?['darf_bearbeiten'] == true;
+  bool get _istLive => str(_f?['ergebnis_status']) == 'live';
+  bool get _liveMoeglich => _f?['live_moeglich'] == true;
   List<Json> _kader(String side) => objs(obj(_f?['kader'])[side]);
   String _name(String side, int? id) {
     if (id == null) return '';
@@ -196,13 +214,14 @@ class _ErgebnisErfassenScreenState extends State<ErgebnisErfassenScreen> {
     for (final p in _p.values) {
       final a = p['lh'], b = p['lg'];
       if (a == null || b == null) continue;
-      fertig++;
       lh += a;
       lg += b;
-      if (a > b) {
+      if (a >= _need && a > b) {
         sh++;
-      } else if (b > a) {
+        fertig++;
+      } else if (b >= _need && b > a) {
         sg++;
+        fertig++;
       }
     }
     return (sh, sg, lh, lg, fertig);
@@ -248,6 +267,73 @@ class _ErgebnisErfassenScreenState extends State<ErgebnisErfassenScreen> {
     return fehler.toSet().toList();
   }
 
+  Map<String, Map<String, int?>> _partienPayload() {
+    final p = <String, Map<String, int?>>{};
+    for (final m in objs(_f?['modus'])) {
+      final nr = toInt(m['nr']);
+      final x = Map<String, int?>.from(_p[nr]!);
+      if (m['typ'] == 'einzel' && !_manuell.contains(nr)) {
+        x['h1'] = null; // Server nimmt den Spieler laut Aufstellungsposition
+        x['g1'] = null;
+      }
+      p['$nr'] = x;
+    }
+    return p;
+  }
+
+  Map<String, dynamic> _livePayload() => {
+        'aufst': {
+          for (final side in ['H', 'G']) side: {for (final e in _aufgestellt(side)) '${e.key}': e.value}
+        },
+        'p': _partienPayload(),
+      };
+
+  /// Zwischenstand live senden (Website und App zeigen ihn sofort).
+  Future<void> _liveSenden({bool still = false}) async {
+    final payload = _livePayload();
+    final json = jsonEncode(payload);
+    setState(() {
+      _liveSpeichert = true;
+      if (still) _liveInfo = 'speichert …';
+    });
+    try {
+      final r = obj(await Api.i.post('ergebnis/${widget.id}/live', payload));
+      if (!mounted) return;
+      _liveGesendet = json;
+      setState(() {
+        _f!['ergebnis_status'] = 'live';
+        _f!['freigabe_noetig'] = _f!['freigabe_noetig'] == true || !session.can('ergebnisse.freigeben');
+        _liveInfo = 'gespeichert ${str(r['zeit']).length >= 5 ? str(r['zeit']).substring(0, 5) : str(r['zeit'])} Uhr';
+      });
+      if (!still) meldung(context, '${str(r['message'], 'Live-Stand gespeichert.')} Website und App zeigen ihn jetzt.');
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      _liveGesendet = json; // nicht endlos wiederholen – erst bei der nächsten Änderung erneut
+      setState(() => _liveInfo = 'nicht gespeichert');
+      _fehlerDialog(e.errors.isNotEmpty ? e.errors : [e.message]);
+    } catch (e) {
+      if (mounted) setState(() => _liveInfo = 'keine Verbindung – wird erneut versucht');
+    } finally {
+      if (mounted) setState(() => _liveSpeichert = false);
+    }
+  }
+
+  Future<void> _beenden() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: Pdl.panel2,
+        title: const Text('Spiel beenden?'),
+        content: const Text('Das Endergebnis wird geprüft und an die Ligaleitung zur Bestätigung gemeldet. Danach ist keine Live-Erfassung mehr möglich.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Abbrechen')),
+          TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Beenden & melden')),
+        ],
+      ),
+    );
+    if (ok == true) await _speichern();
+  }
+
   Future<void> _speichern() async {
     final fehler = _pruefen();
     if (fehler.isNotEmpty) {
@@ -265,16 +351,7 @@ class _ErgebnisErfassenScreenState extends State<ErgebnisErfassenScreen> {
       }
       if (m.isNotEmpty) st['$pid'] = m;
     }
-    final p = <String, Map<String, int?>>{};
-    for (final m in objs(_f?['modus'])) {
-      final nr = toInt(m['nr']);
-      final x = Map<String, int?>.from(_p[nr]!);
-      if (m['typ'] == 'einzel' && !_manuell.contains(nr)) {
-        x['h1'] = null; // Server nimmt den Spieler laut Aufstellungsposition
-        x['g1'] = null;
-      }
-      p['$nr'] = x;
-    }
+    final p = _partienPayload();
     try {
       final r = obj(await Api.i.post('ergebnis/${widget.id}', {
         'aufst': {
@@ -368,6 +445,35 @@ class _ErgebnisErfassenScreenState extends State<ErgebnisErfassenScreen> {
                 style: const TextStyle(color: Color(0xFFF3E2B4)),
               ),
             ),
+          if (_darf && _liveMoeglich)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+              decoration: BoxDecoration(
+                color: _istLive ? const Color(0x33C8152F) : Pdl.panel,
+                border: Border(bottom: BorderSide(color: _istLive ? const Color(0x99E8304A) : Pdl.line)),
+              ),
+              child: Row(children: [
+                if (_istLive) const LiveBadge() else const Icon(Icons.sensors, color: Pdl.redHi, size: 20),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    _istLive
+                        ? 'Änderungen werden automatisch gesendet${_liveInfo.isEmpty ? '' : ' · $_liveInfo'}'
+                        : 'Live-Erfassung: Stand während des Spiels eintragen – Website und App zeigen ihn sofort.',
+                    style: const TextStyle(fontSize: 12.5, color: Pdl.text2),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                TextButton.icon(
+                  onPressed: _liveSpeichert ? null : () => _liveSenden(),
+                  icon: _liveSpeichert
+                      ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Pdl.redHi))
+                      : Icon(_istLive ? Icons.cloud_upload_outlined : Icons.play_arrow, color: Pdl.redHi, size: 18),
+                  label: Text(_istLive ? 'Senden' : 'Live starten', style: const TextStyle(color: Pdl.redHi, fontWeight: FontWeight.w800)),
+                ),
+              ]),
+            ),
           Expanded(
             child: TabBarView(children: [
               _aufstellungTab(heim, gast),
@@ -388,7 +494,13 @@ class _ErgebnisErfassenScreenState extends State<ErgebnisErfassenScreen> {
                   GoldButton(label: 'Freigeben', ghost: true, onPressed: _freigeben),
                   const SizedBox(width: 8),
                 ],
-                if (_darf) GoldButton(label: f['freigabe_noetig'] == true ? 'Melden' : 'Speichern', icon: Icons.check, busy: _speichert, onPressed: _speichern),
+                if (_darf)
+                  GoldButton(
+                    label: _istLive && f['freigabe_noetig'] == true ? 'Beenden' : (f['freigabe_noetig'] == true ? 'Melden' : 'Speichern'),
+                    icon: _istLive ? Icons.flag : Icons.check,
+                    busy: _speichert,
+                    onPressed: _istLive && f['freigabe_noetig'] == true ? _beenden : _speichern,
+                  ),
               ]),
             ),
           ),
