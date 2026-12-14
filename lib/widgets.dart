@@ -208,19 +208,58 @@ class TeamBadge extends StatelessWidget {
   }
 }
 
+/// Pulsierendes „LIVE“-Abzeichen.
+class LiveBadge extends StatefulWidget {
+  const LiveBadge({super.key, this.text = 'LIVE'});
+  final String text;
+  @override
+  State<LiveBadge> createState() => _LiveBadgeState();
+}
+
+class _LiveBadgeState extends State<LiveBadge> with SingleTickerProviderStateMixin {
+  late final AnimationController _a = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100))..repeat(reverse: true);
+  @override
+  void dispose() {
+    _a.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(color: const Color(0x33C8152F), borderRadius: BorderRadius.circular(999), border: Border.all(color: const Color(0xB3E8304A))),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        FadeTransition(
+          opacity: Tween<double>(begin: .35, end: 1).animate(_a),
+          child: Container(width: 8, height: 8, decoration: const BoxDecoration(color: Color(0xFFFF3B55), shape: BoxShape.circle)),
+        ),
+        const SizedBox(width: 6),
+        Text(widget.text, style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 1)),
+      ]),
+    );
+  }
+}
+
 class ScoreChip extends StatelessWidget {
-  const ScoreChip({super.key, this.heim, this.gast, this.big = false});
+  const ScoreChip({super.key, this.heim, this.gast, this.big = false, this.live = false});
   final int? heim;
   final int? gast;
   final bool big;
+  final bool live;
   @override
   Widget build(BuildContext context) {
     final offen = heim == null || gast == null;
-    final st = TextStyle(fontFamily: 'Anton', fontSize: big ? 44 : 20, color: offen ? Pdl.muted : Pdl.goldHi, height: 1.1);
+    final st = TextStyle(fontFamily: 'Anton', fontSize: big ? 44 : 20, color: offen ? Pdl.muted : (live ? Colors.white : Pdl.goldHi), height: 1.1);
     return Container(
       constraints: BoxConstraints(minWidth: big ? 0 : 74),
       padding: EdgeInsets.symmetric(horizontal: big ? 22 : 10, vertical: big ? 8 : 4),
-      decoration: BoxDecoration(color: const Color(0xFF0C0C0E), borderRadius: BorderRadius.circular(big ? 18 : 10), border: Border.all(color: Pdl.lineGold)),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0C0C0E),
+        borderRadius: BorderRadius.circular(big ? 18 : 10),
+        border: Border.all(color: live ? const Color(0xC0E8304A) : Pdl.lineGold),
+        boxShadow: live ? const [BoxShadow(color: Color(0x40C8152F), blurRadius: 18)] : null,
+      ),
       child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
         Text(offen ? '–' : '$heim', style: st),
         Text(' : ', style: st.copyWith(color: Pdl.muted)),
@@ -249,7 +288,8 @@ Widget? begegnungStatus(Json b) {
   final e = str(b['ergebnis_status']);
   if (s == 'abgesagt') return const StatusBadge('abgesagt', color: Pdl.red);
   if (s == 'kampflos') return const StatusBadge('kampflos', color: Pdl.red);
-  if (e == 'gemeldet') return const StatusBadge('in Prüfung', color: Pdl.muted);
+  if (e == 'live') return b['live'] == true ? const LiveBadge() : const StatusBadge('Live unterbrochen', color: Pdl.muted);
+  if (e == 'gemeldet') return const StatusBadge('Bestätigung ausstehend', color: Pdl.muted);
   if (s == 'verlegt') return const StatusBadge('verlegt');
   return null;
 }
@@ -294,7 +334,7 @@ class MatchTile extends StatelessWidget {
         const Divider(height: 16),
         Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
           team(heim, true, sh != null && sg != null && sh > sg),
-          Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: ScoreChip(heim: sh, gast: sg)),
+          Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: ScoreChip(heim: sh, gast: sg, live: str(b['ergebnis_status']) == 'live')),
           team(gast, false, sh != null && sg != null && sg > sh),
         ]),
         if (str(b['ort']).isNotEmpty || status != null) ...[
