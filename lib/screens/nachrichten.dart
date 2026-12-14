@@ -264,7 +264,7 @@ class _GespraechScreenState extends State<GespraechScreen> {
 
   Future<void> _laden({bool still = false}) async {
     try {
-      final d = obj(await Api.i.get('nachrichten/direkt/${widget.partnerId}'));
+      final d = obj(await Api.i.get('nachrichten/direkt/${widget.partnerId}', null, still));
       if (!mounted) return;
       final neu = objs(d['nachrichten']);
       final mehr = neu.length != _msgs.length;

@@ -20,6 +20,7 @@ class BegegnungScreen extends StatefulWidget {
 class _BegegnungScreenState extends State<BegegnungScreen> {
   final _key = GlobalKey<DataViewState<Json>>();
   bool _live = false;
+  String? _fp;
   Timer? _timer;
 
   int get id => widget.id;
@@ -27,16 +28,26 @@ class _BegegnungScreenState extends State<BegegnungScreen> {
   @override
   void initState() {
     super.initState();
-    // Live-Spiele alle 20 Sekunden still aktualisieren
-    _timer = Timer.periodic(const Duration(seconds: 20), (_) {
-      if (_live && mounted) _key.currentState?.reload();
-    });
+    // Live-Spiele: alle 15 Sekunden kurz nachfragen und nur bei Änderungen neu laden (spart Datenvolumen)
+    _timer = Timer.periodic(const Duration(seconds: 15), (_) => _nachfragen());
   }
 
   @override
   void dispose() {
     _timer?.cancel();
     super.dispose();
+  }
+
+  Future<void> _nachfragen() async {
+    if (!_live || !mounted) return;
+    try {
+      final st = obj(await Api.i.get('begegnung/$id/stand', null, true));
+      final fp = str(st['fp']);
+      if (_fp != null && fp != _fp && mounted) _key.currentState?.reload();
+      _fp = fp;
+    } catch (_) {
+      // Netz kurz weg – beim nächsten Mal erneut versuchen
+    }
   }
 
   Future<Json> _load() async {

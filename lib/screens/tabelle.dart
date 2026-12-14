@@ -35,6 +35,7 @@ class _TabelleScreenState extends State<TabelleScreen> {
           final liga = d['liga'] == null ? null : obj(d['liga']);
           final zeilen = objs(d['zeilen']);
           final punkte = obj(d['punkte']);
+          final aufAb = d['auf_ab'] == null ? null : obj(d['auf_ab']);
           return PageList(children: [
             LigaChips(
               ligen: objs(d['_ligen']),
@@ -50,6 +51,7 @@ class _TabelleScreenState extends State<TabelleScreen> {
               Text('${str(liga['disziplin'])} · ${str(liga['spielart'])} · ${str(liga['modus'])}', style: const TextStyle(color: Pdl.muted)),
               const SizedBox(height: 14),
               if (zeilen.isEmpty) const EmptyView('Noch keine Mannschaften in dieser Liga.') else TabelleVoll(zeilen: zeilen),
+              if (aufAb != null) ...[const SizedBox(height: 12), AufAbLegende(aufAb: aufAb)],
               const SizedBox(height: 12),
               Text(
                 'Sp = Begegnungen · S/U/N = Sieg/Unentschieden/Niederlage · Legs = gewonnen:verloren · Diff = Leg-Differenz · '
@@ -65,11 +67,66 @@ class _TabelleScreenState extends State<TabelleScreen> {
   }
 }
 
-class _Pos extends StatelessWidget {
-  const _Pos(this.platz);
-  final int platz;
+/// Farben für Auf-/Abstiegszonen.
+Color? zonenFarbe(String? zone) => switch (zone) {
+      'auf' || 'rel_auf' => Pdl.ok,
+      'ab' => Pdl.redHi,
+      'rel_ab' => Pdl.redHi,
+      _ => null,
+    };
+const zonenText = {'auf': 'Aufstieg', 'rel_auf': 'Relegation (Aufstieg)', 'rel_ab': 'Relegation (Abstieg)', 'ab': 'Abstieg'};
+
+class AufAbLegende extends StatelessWidget {
+  const AufAbLegende({super.key, required this.aufAb});
+  final Json aufAb;
   @override
   Widget build(BuildContext context) {
+    final zonen = <String>[
+      if (toInt(aufAb['aufsteiger']) > 0) 'auf',
+      if (toInt(aufAb['relegation_auf']) > 0) 'rel_auf',
+      if (toInt(aufAb['relegation_ab']) > 0) 'rel_ab',
+      if (toInt(aufAb['absteiger']) > 0) 'ab',
+    ];
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Wrap(spacing: 14, runSpacing: 6, children: [
+        for (final z in zonen)
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            Container(
+              width: 12,
+              height: 12,
+              decoration: BoxDecoration(color: zonenFarbe(z)!.withAlpha(z.startsWith('rel') ? 50 : 150), borderRadius: BorderRadius.circular(3), border: Border.all(color: zonenFarbe(z)!)),
+            ),
+            const SizedBox(width: 6),
+            Text(zonenText[z]!, style: const TextStyle(fontSize: 12.5, color: Pdl.text2)),
+          ]),
+      ]),
+      const SizedBox(height: 6),
+      Text(str(aufAb['text']), style: const TextStyle(fontSize: 12, color: Pdl.muted)),
+      if (str(aufAb['hinweis']).isNotEmpty) Text(str(aufAb['hinweis']), style: const TextStyle(fontSize: 12, color: Pdl.muted)),
+    ]);
+  }
+}
+
+class _Pos extends StatelessWidget {
+  const _Pos(this.platz, [this.zone]);
+  final int platz;
+  final String? zone;
+  @override
+  Widget build(BuildContext context) {
+    final zf = zonenFarbe(zone);
+    if (zf != null) {
+      final rel = zone == 'rel_auf' || zone == 'rel_ab';
+      return Tooltip(
+        message: zonenText[zone] ?? '',
+        child: Container(
+          width: 30,
+          height: 30,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: zf.withAlpha(rel ? 30 : 70), borderRadius: BorderRadius.circular(8), border: Border.all(color: zf.withAlpha(rel ? 150 : 200))),
+          child: Text('$platz', style: TextStyle(fontFamily: 'Anton', fontSize: 15, color: Color.lerp(zf, Colors.white, .45))),
+        ),
+      );
+    }
     final erster = platz == 1;
     final podest = platz <= 3;
     return Container(
@@ -129,7 +186,7 @@ class TabelleVoll extends StatelessWidget {
                 child: Opacity(
                   opacity: z['zurueckgezogen'] == true ? .45 : 1,
                   child: Row(children: [
-                    _Pos(toInt(z['platz'])),
+                    _Pos(toInt(z['platz']), z['zone']?.toString()),
                     const SizedBox(width: 10),
                     TeamBadge(name: str(z['name']), kurz: z['kurz']?.toString(), size: 30),
                     const SizedBox(width: 9),

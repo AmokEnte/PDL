@@ -5,6 +5,7 @@ import '../theme.dart';
 import '../util.dart';
 import '../widgets.dart';
 import 'begegnung.dart';
+import 'kalender.dart';
 
 class SpielplanScreen extends StatefulWidget {
   const SpielplanScreen({super.key});
@@ -30,7 +31,13 @@ class _SpielplanScreenState extends State<SpielplanScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('SPIELPLAN')),
+      appBar: AppBar(title: const Text('SPIELPLAN'), actions: [
+        IconButton(
+          tooltip: 'Kalender',
+          icon: const Icon(Icons.event_note_outlined),
+          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const KalenderScreen())),
+        ),
+      ]),
       body: DataView<Json>(
         key: _key,
         load: _laden,

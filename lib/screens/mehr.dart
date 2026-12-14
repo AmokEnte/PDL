@@ -6,6 +6,7 @@ import '../util.dart';
 import '../widgets.dart';
 import 'downloads.dart';
 import 'einstellungen.dart';
+import 'kalender.dart';
 import 'locations.dart';
 import 'login.dart';
 import 'mannschaften.dart';
@@ -55,6 +56,7 @@ class MehrScreen extends StatelessWidget {
           else
             eintrag(Icons.login, 'Login für Kapitäne & Ligaleitung', 'Ergebnisse, Spieler, Verlegungen, Freigaben', () => oeffne(const LoginScreen()), hervor: true),
           const SizedBox(height: 8),
+          eintrag(Icons.event_note_outlined, 'Kalender', 'Spiele, Turniere & Vereinstermine', () => oeffne(const KalenderScreen())),
           eintrag(Icons.article_outlined, 'News', 'Neuigkeiten aus der Liga', () => oeffne(const NewsListScreen())),
           eintrag(Icons.groups_outlined, 'Mannschaften', 'Teams mit Verein, Liga und Spielstätte', () => oeffne(const MannschaftenScreen())),
           eintrag(Icons.place_outlined, 'Locations', 'Spielorte mit Adresse und Kontakt', () => oeffne(const LocationsScreen())),

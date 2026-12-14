@@ -44,7 +44,7 @@ class _GruppeScreenState extends State<GruppeScreen> {
 
   Future<void> _laden({bool still = false}) async {
     try {
-      final d = obj(await Api.i.get('nachrichten/gruppe/${widget.gruppeId}'));
+      final d = obj(await Api.i.get('nachrichten/gruppe/${widget.gruppeId}', null, still));
       if (!mounted) return;
       final neu = objs(d['nachrichten']);
       final mehr = neu.length != _msgs.length;
