@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'api.dart';
+import 'inaktiv.dart';
 import 'push.dart';
 import 'screens/begegnung.dart';
 import 'screens/ergebnis_erfassen.dart';
@@ -32,6 +33,7 @@ Future<void> main() async {
   ));
   await session.laden();
   runApp(const PdlApp());
+  Inaktivitaet.i.starten(navigatorKey, messengerKey);
   unawaited(Push.i.starten());
 }
 
@@ -53,6 +55,12 @@ class PdlApp extends StatelessWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
+      // Jede Berührung zählt als Aktivität (automatische Abmeldung nach Inaktivität)
+      builder: (context, child) => Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: (_) => Inaktivitaet.i.aktivitaet(),
+        child: child ?? const SizedBox.shrink(),
+      ),
       home: const Shell(),
     );
   }

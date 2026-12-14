@@ -31,6 +31,7 @@ class Api {
   Api._();
   static final Api i = Api._();
   String? token;
+  bool _hintergrund = false;
 
   Uri _uri(String route, [Map<String, String>? query]) {
     final q = <String, String>{'r': route, ...?query};
@@ -39,12 +40,17 @@ class Api {
 
   Map<String, String> get _headers => {
         'Accept': 'application/json',
+        if (_hintergrund) 'X-Hintergrund': '1',
         if (token != null) 'Authorization': 'Bearer $token',
         if (token != null) 'X-Auth-Token': token!,
       };
 
-  Future<dynamic> get(String route, [Map<String, String>? query]) async {
-    final res = await _send(() => http.get(_uri(route, query), headers: _headers));
+  /// [hintergrund]: automatische Aktualisierung (zählt nicht als Aktivität für die automatische Abmeldung).
+  Future<dynamic> get(String route, [Map<String, String>? query, bool hintergrund = false]) async {
+    _hintergrund = hintergrund;
+    final h = _headers;
+    _hintergrund = false;
+    final res = await _send(() => http.get(_uri(route, query), headers: h));
     return _parse(res);
   }
 
@@ -119,6 +125,9 @@ class Session extends ChangeNotifier {
   bool canAny(List<String> r) => r.any(can);
   Json? get team => benutzer?['team'] == null ? null : obj(benutzer!['team']);
   String get name => '${str(benutzer?['vorname'])} ${str(benutzer?['nachname'])}'.trim();
+  /// Minuten ohne Aktivität bis zur automatischen Abmeldung (vom Server vorgegeben).
+  int get autoLogoutMinuten => (intOrNull(benutzer?['auto_logout_min']) ?? 10).clamp(5, 240);
+  SharedPreferences? get prefs => _prefs;
 
   Future<void> laden() async {
     _prefs = await SharedPreferences.getInstance();
