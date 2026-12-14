@@ -7,6 +7,7 @@ import '../api.dart';
 import '../theme.dart';
 import '../util.dart';
 import '../widgets.dart';
+import 'gruppen.dart';
 
 /// Postfach: Gespräche (Direktnachrichten), Rundnachrichten, gesendete Rundnachrichten und Kontaktanfragen.
 class NachrichtenScreen extends StatefulWidget {
@@ -53,12 +54,14 @@ class _NachrichtenScreenState extends State<NachrichtenScreen> {
     final darfKontakt = d['darf_kontakt'] == true;
     final tabs = <Tab>[
       Tab(text: _mitZahl('Gespräche', objs(d['gespraeche']).fold<int>(0, (s, g) => s + toInt(g['ungelesen'])))),
+      Tab(text: _mitZahl('Gruppen', objs(d['gruppen']).fold<int>(0, (s, g) => s + toInt(g['ungelesen'])))),
       Tab(text: _mitZahl('Rund', objs(d['rund']).where((n) => n['gelesen'] != true).length)),
       if (darfRund) const Tab(text: 'Gesendet'),
       if (darfKontakt) Tab(text: _mitZahl('Kontakt', toInt(d['kontakt_offen']))),
     ];
     final views = <Widget>[
       _gespraeche(objs(d['gespraeche'])),
+      _gruppen(objs(d['gruppen'])),
       _rund(objs(d['rund'])),
       if (darfRund) _gesendet(objs(d['gesendet'])),
       if (darfKontakt) KontaktanfragenView(onGeaendert: _laden),
@@ -70,7 +73,7 @@ class _NachrichtenScreenState extends State<NachrichtenScreen> {
         appBar: AppBar(
           title: const Text('NACHRICHTEN'),
           actions: [IconButton(tooltip: 'Aktualisieren', icon: const Icon(Icons.refresh), onPressed: _laden)],
-          bottom: TabBar(isScrollable: tabs.length > 3, indicatorColor: Pdl.gold, labelColor: Pdl.goldHi, unselectedLabelColor: Pdl.muted, tabs: tabs),
+          bottom: TabBar(isScrollable: true, tabAlignment: TabAlignment.start, indicatorColor: Pdl.gold, labelColor: Pdl.goldHi, unselectedLabelColor: Pdl.muted, tabs: tabs),
         ),
         floatingActionButton: FloatingActionButton.extended(
           backgroundColor: Pdl.gold,
@@ -87,19 +90,24 @@ class _NachrichtenScreenState extends State<NachrichtenScreen> {
   String _mitZahl(String t, int n) => n > 0 ? '$t ($n)' : t;
 
   Future<void> _schreiben(bool darfRund) async {
-    if (!darfRund) return _oeffne(const NeueNachrichtScreen());
     final wahl = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: Pdl.panel2,
       builder: (c) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           ListTile(leading: const Icon(Icons.chat_bubble_outline, color: Pdl.gold), title: const Text('Direktnachricht'), subtitle: const Text('An eine Person', style: TextStyle(color: Pdl.muted)), onTap: () => Navigator.pop(c, 'direkt')),
-          ListTile(leading: const Icon(Icons.campaign_outlined, color: Pdl.gold), title: const Text('Rundnachricht'), subtitle: const Text('An Kapitäne, eine Liga, ein Team oder alle', style: TextStyle(color: Pdl.muted)), onTap: () => Navigator.pop(c, 'rund')),
+          ListTile(leading: const Icon(Icons.groups_outlined, color: Pdl.gold), title: const Text('Neue Gruppe'), subtitle: const Text('Gruppen-Chat mit mehreren Personen', style: TextStyle(color: Pdl.muted)), onTap: () => Navigator.pop(c, 'gruppe')),
+          if (darfRund) ListTile(leading: const Icon(Icons.campaign_outlined, color: Pdl.gold), title: const Text('Rundnachricht'), subtitle: const Text('An Kapitäne, eine Liga, ein Team oder alle', style: TextStyle(color: Pdl.muted)), onTap: () => Navigator.pop(c, 'rund')),
         ]),
       ),
     );
     if (wahl == 'direkt') await _oeffne(const NeueNachrichtScreen());
     if (wahl == 'rund') await _oeffne(const RundSchreibenScreen());
+    if (wahl == 'gruppe' && mounted) {
+      final gid = await Navigator.push<int>(context, MaterialPageRoute(builder: (_) => const GruppeFormScreen()));
+      if (gid != null && gid > 0) await _oeffne(GruppeScreen(gruppeId: gid));
+      _laden();
+    }
   }
 
   Widget _gespraeche(List<Json> liste) {
@@ -117,6 +125,26 @@ class _NachrichtenScreenState extends State<NachrichtenScreen> {
             neu: toInt(g['ungelesen']),
             icon: Icons.person_outline,
             onTap: () => _oeffne(GespraechScreen(partnerId: toInt(obj(g['partner'])['id']), name: str(obj(g['partner'])['name']))),
+          ),
+      ]),
+    );
+  }
+
+  Widget _gruppen(List<Json> liste) {
+    return RefreshIndicator(
+      color: Pdl.gold,
+      onRefresh: _laden,
+      child: PageList(padding: const EdgeInsets.fromLTRB(16, 12, 16, 96), children: [
+        if (liste.isEmpty) const EmptyView('Noch keine Gruppen. Über „Schreiben“ → „Neue Gruppe“ legst du z. B. eine Gruppe für deine Liga oder das Turnier-Team an.', icon: Icons.groups_outlined),
+        for (final g in liste)
+          _Zeile(
+            titel: str(g['name']),
+            unter: '${g['anzahl']} Mitglieder${g['stumm'] == true ? ' · stumm' : ''}',
+            vorschau: str(g['text']),
+            zeit: g['zeit'],
+            neu: toInt(g['ungelesen']),
+            icon: Icons.groups_outlined,
+            onTap: () => _oeffne(GruppeScreen(gruppeId: toInt(g['id']), name: str(g['name']))),
           ),
       ]),
     );
