@@ -100,5 +100,31 @@ for p, block in (('android/build.gradle.kts',
 PY
 
 flutter pub get
+
+# Plugins mit fest eingetragenem, veraltetem compileSdk (z. B. file_picker 8.x: android-34) auf 36 anheben.
+# Neuere AndroidX-Bibliotheken (flutter_plugin_android_lifecycle) verlangen mindestens API 36,
+# sonst bricht der Release-Build bei ":<plugin>:checkReleaseAarMetadata" ab.
+python3 - <<'PY'
+import json, os, re
+from urllib.parse import urlparse, unquote
+MIN = 36
+cfg = json.load(open('.dart_tool/package_config.json', encoding='utf-8'))
+basis = os.path.abspath('.dart_tool')
+for pkg in cfg.get('packages', []):
+    uri = pkg.get('rootUri', '')
+    wurzel = unquote(urlparse(uri).path) if uri.startswith('file:') else os.path.normpath(os.path.join(basis, uri))
+    for name in ('build.gradle', 'build.gradle.kts'):
+        p = os.path.join(wurzel, 'android', name)
+        if not os.path.isfile(p):
+            continue
+        s = open(p, encoding='utf-8').read()
+        def anheben(m):
+            return m.group(1) + str(MIN) if int(m.group(2)) < MIN else m.group(0)
+        neu = re.sub(r'(\bcompileSdk(?:Version)?\s*=?\s*)(\d+)\b', anheben, s)
+        if neu != s:
+            os.chmod(p, 0o644)
+            open(p, 'w', encoding='utf-8').write(neu)
+            print(f"compileSdk angehoben: {pkg['name']} -> {MIN}")
+PY
 dart run flutter_launcher_icons
 echo "Fertig: android/ ist vorbereitet. APK bauen mit:  flutter build apk --release"
