@@ -27,7 +27,6 @@ class StartScreen extends StatelessWidget {
             final saison = obj(d['saison']);
             final naechste = objs(d['naechste']);
             final letzte = objs(d['letzte']);
-            final live = objs(d['live']);
             final news = objs(d['news']);
             final tab = d['tabelle'] == null ? null : obj(d['tabelle']);
             final zahlen = obj(d['zahlen']);
@@ -53,12 +52,6 @@ class StartScreen extends StatelessWidget {
 
             return PageList(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
               _Hero(saison: str(saison['name']), text: str(d['hero_text']), zahlen: zahlen),
-              if (live.isNotEmpty) ...[
-                const SizedBox(height: 14),
-                const Row(children: [LiveBadge(), SizedBox(width: 10), Text('JETZT GESPIELT', style: TextStyle(fontFamily: 'Anton', fontSize: 18, color: Pdl.goldHi, letterSpacing: .5))]),
-                const SizedBox(height: 8),
-                ResponsiveGrid(minBreite: 340, children: [for (final b in live) MatchTile(b: b, zeigeLiga: true, onTap: () => begegnung(b))]),
-              ],
               if (tablet)
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Expanded(child: Column(children: [tabelle, ergebnisse])),

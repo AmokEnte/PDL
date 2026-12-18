@@ -216,8 +216,8 @@ class _SpielerFormularState extends State<SpielerFormular> {
                 dropdownColor: Pdl.panel2,
                 decoration: deko('Funktion',
                         helper: _alle
-                            ? 'Kapitän und Co-Kapitän erhalten mit verknüpftem Konto Mannschaftsrechte. Pro Mannschaft je einer.'
-                            : 'Einen Kapitän legt die Ligaleitung fest. Co-Kapitäne erhalten nach Freigabe ihres Kontos dieselben Rechte.')
+                            ? 'Jede Mannschaft hat genau einen Kapitän und Co-Kapitän. Wer die Funktion bekommt, übernimmt sie – der bisherige wird Spieler.'
+                            : 'Wählst du einen neuen Co-Kapitän, wird der bisherige automatisch Spieler. Einen Kapitän legt die Ligaleitung fest.')
                     .copyWith(helperMaxLines: 3),
                 items: [for (final f in funktionen) DropdownMenuItem(value: f, child: Text(f))],
                 onChanged: _istIch ? null : (v) => setState(() => _funktion = v ?? 'Spieler'),
