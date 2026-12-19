@@ -15,6 +15,14 @@ beantragen bzw. zurückziehen.
 **Ligaleitung / Admin:** Ergebnisse freigeben und korrigieren, Verlegungen genehmigen oder
 ablehnen, Zugangsanfragen freischalten, News schreiben (mit Foto aus der Galerie).
 
+**Neu in 1.1.0 (braucht die Website ab SpielZentrale 1.15.1):**
+- **Training** (Mein Bereich, für Kapitäne und Ligaleitung): Trainingsabende anlegen – einmalig, wöchentlich oder alle
+  zwei Wochen –, Zu-/Absagen und Anwesenheit pflegen, absagen oder löschen, Link für die Spieler öffnen/kopieren/erneuern,
+  Bestenlisten und Fortschritt je Spieler mit Verlaufsdiagramm.
+- **Scoring am Board**: in der Ergebniserfassung oben rechts (QR-Symbol) – Link für die Schreiber und für die Anzeige am
+  Board öffnen, kopieren oder erneuern.
+- **Pokal**: Runden, Spiele, Freilose und Pokalsieger (Mehr → Pokal).
+
 **Push-Benachrichtigungen (optional):** neue News, Ergebnisse (alle oder nur „mein Team“),
 Verlegungen; die Ligaleitung zusätzlich bei neuen Zugangs- und Verlegungsanfragen.
 

@@ -11,6 +11,7 @@ import 'freigaben.dart';
 import 'kader.dart';
 import 'nachrichten.dart';
 import 'news_admin.dart';
+import 'training.dart';
 import 'verwaltung.dart';
 import 'verlegungen.dart';
 
@@ -108,6 +109,7 @@ class _MeinBereichScreenState extends State<MeinBereichScreen> {
             if (session.canAny(['spieler.verwalten', 'team.spieler']))
               KpiTile(label: 'Spielerstamm', value: '♟', sub: session.can('spieler.verwalten') ? 'alle Mannschaften' : 'Spieler anlegen & bearbeiten', onTap: () => _oeffne(const KaderScreen())),
             if (session.can('news.verwalten')) KpiTile(label: 'News', value: '✦', sub: 'schreiben & veröffentlichen', onTap: () => _oeffne(const NewsAdminScreen())),
+            if (session.canAny(['team.training', 'training.verwalten'])) KpiTile(label: 'Training', value: '⏱', sub: 'Trainingsabende, Zu-/Absagen, Fortschritt', onTap: () => _oeffne(const TrainingScreen())),
           ];
           return PageList(children: [
             Row(children: [

@@ -5,6 +5,7 @@ import '../api.dart';
 import '../theme.dart';
 import '../util.dart';
 import '../widgets.dart';
+import 'scoring_link.dart';
 
 /// Liste der Begegnungen zum Eintragen bzw. Freigeben.
 class ErgebnisseListeScreen extends StatefulWidget {
@@ -350,6 +351,9 @@ class _ErgebnisErfassenScreenState extends State<ErgebnisErfassenScreen> {
       child: Scaffold(
         appBar: AppBar(
           title: Text('${str(heim['kurz'], str(heim['name']))} – ${str(gast['kurz'], str(gast['name']))}'.toUpperCase(), overflow: TextOverflow.ellipsis),
+          actions: [
+            if (_darf) IconButton(tooltip: 'Scoring am Board (Link für Schreiber)', icon: const Icon(Icons.qr_code_2), onPressed: () => scoringLinkZeigen(context, widget.id)),
+          ],
           bottom: const TabBar(
             indicatorColor: Pdl.gold,
             labelColor: Pdl.goldHi,

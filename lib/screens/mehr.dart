@@ -12,6 +12,7 @@ import 'login.dart';
 import 'mannschaften.dart';
 import 'mein_bereich.dart';
 import 'nachrichten.dart';
+import 'pokal.dart';
 import 'news.dart';
 import 'turniere.dart';
 import 'verein.dart';
@@ -61,6 +62,7 @@ class MehrScreen extends StatelessWidget {
           eintrag(Icons.groups_outlined, 'Mannschaften', 'Teams mit Verein, Liga und Spielstätte', () => oeffne(const MannschaftenScreen())),
           eintrag(Icons.place_outlined, 'Locations', 'Spielorte mit Adresse und Kontakt', () => oeffne(const LocationsScreen())),
           eintrag(Icons.emoji_events_outlined, 'Turniere & Ligen', 'Wettbewerbe und Saisonübersicht', () => oeffne(const TurniereScreen())),
+          eintrag(Icons.account_tree_outlined, 'Pokal', 'K.O.-Runden, Auslosung und Pokalsieger', () => oeffne(const PokalScreen())),
           eintrag(Icons.diversity_3_outlined, 'Verein & Vorstand', 'Wer wir sind', () => oeffne(const VereinScreen())),
           eintrag(Icons.folder_outlined, 'Downloads', 'Spielberichtsbögen, Formulare', () => oeffne(const DownloadsScreen())),
           eintrag(Icons.notifications_outlined, 'Mein Team & Benachrichtigungen', session.meinTeamName ?? 'Push-Nachrichten einstellen', () => oeffne(const EinstellungenScreen())),
@@ -72,7 +74,7 @@ class MehrScreen extends StatelessWidget {
             TextButton(onPressed: () => oeffnen(context, '$apiBase/datenschutz.php'), child: const Text('Datenschutz')),
           ]),
           const SizedBox(height: 8),
-          const Center(child: Text('Pfalz Dart Liga e.V. · App 1.0', style: TextStyle(color: Pdl.muted, fontSize: 12))),
+          const Center(child: Text('Pfalz Dart Liga e.V. · App 1.1', style: TextStyle(color: Pdl.muted, fontSize: 12))),
         ]),
       ),
     );
